@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AWS Certified AI Practitioner (AIF-C01) 备考助手</title>
+    <link rel="manifest" href="manifest.json">
+    <link rel="stylesheet" href="styles.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <script type="text/javascript" src="https://unpkg.com/vis-network/standalone/umd/vis-network.min.js"></script>
+    <style>
+        /* Loading overlay for better UX */
+        #loading-overlay {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: #fff;
+            z-index: 9999;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Outfit', sans-serif;
+            color: #0ea5e9;
+            font-size: 1.5rem;
+            transition: opacity 0.5s ease;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="loading-overlay">
+        <div>正在加载 AWS 题库...</div>
+    </div>
+
+    <div class="app-container">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div style="margin-bottom: 20px; padding: 0 10px;">
+                <h2 style="margin: 0; color: #0f172a;">AWS AIF-C01</h2>
+                <p style="margin: 5px 0 0; color: #64748b; font-size: 0.9rem;">备考助手 v1.0</p>
+            </div>
+            
+            <nav>
+                <button id="btn-practice" class="active" onclick="switchTab('practice')">
+                    <span>📚 练习模式</span>
+                </button>
+                <button id="btn-mistakes" onclick="switchTab('mistakes')">
+                    <span>❌ 错题本</span>
+                    <span id="mistake-count" style="background: #ef4444; color: white; padding: 2px 8px; border-radius: 10px; font-size: 0.75rem; margin-left: auto;">0</span>
+                </button>
+                <button id="btn-graph" onclick="switchTab('graph')">
+                    <span>🕸️ 知识图谱</span>
+                </button>
+                <button id="btn-cards" onclick="switchTab('cards')">
+                    <span>📇 知识卡片</span>
+                </button>
+                <button id="btn-guide" onclick="switchTab('guide')">
+                    <span>📖 考试指南</span>
+                </button>
+                <button id="btn-exam" onclick="switchTab('exam')">
+                    <span>⏱️ 模拟考试</span>
+                </button>
+            </nav>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="main-content">
+            
+            <!-- 1. Practice Mode -->
+            <section id="practice" class="tab-content active">
+                <header>
+                    <h1>练习模式</h1>
+                    <div style="display:flex; align-items:center; gap:15px;">
+                        <div id="practice-progress-header" style="font-weight: 600; color: #64748b;">加载中...</div>
+                        <button class="flat-btn" onclick="resetProgress()" style="color:#ef4444; background: #fee2e2; padding: 6px 12px; font-size: 0.85rem;">
+                            🔄 重置
+                        </button>
+                    </div>
+                </header>
+                
+                <div id="practice-card" class="question-card">
+                    <!-- Question rendered here -->
+                </div>
+
+                <div class="navigation-buttons" style="justify-content: space-between;">
+                    <button class="secondary-btn" onclick="prevQuestion()">上一题</button>
+                    <button class="primary-btn" onclick="nextQuestion()">下一题</button>
+                </div>
+            </section>
+
+            <!-- 2. Mistakes Mode -->
+            <section id="mistakes" class="tab-content">
+                <header>
+                    <h1>错题回顾</h1>
+                </header>
+                
+                <div id="mistake-card" class="question-card">
+                    <div style="text-align:center; padding: 40px;">暂无错题</div>
+                </div>
+
+                <div class="navigation-buttons">
+                    <button class="secondary-btn" onclick="prevQuestion()">上一题</button>
+                    <button class="danger-btn" onclick="clearMistakes()">清空错题</button>
+                    <button class="primary-btn" onclick="nextQuestion()">下一题</button>
+                </div>
+            </section>
+
+            <!-- 3. Knowledge Graph -->
+            <section id="graph" class="tab-content">
+                <header>
+                    <h1>知识图谱</h1>
+                    <div style="font-size: 0.9rem; color: #64748b;">
+                        点击节点查看相关题目 | 滚轮缩放 | 拖拽移动
+                    </div>
+                </header>
+                <div id="mynetwork"></div>
+            </section>
+
+            <!-- 4. Knowledge Cards -->
+            <section id="cards" class="tab-content">
+                <header>
+                    <h1>知识卡片</h1>
+                    <div style="font-size: 0.9rem; color: #64748b;">点击卡片翻转查看详情</div>
+                </header>
+                
+                <div class="card-container">
+                    <div id="flashcard" class="flashcard" onclick="this.classList.toggle('flipped')">
+                        <div class="card-front" id="card-term">
+                            <!-- Front Content -->
+                        </div>
+                        <div class="card-back" id="card-desc">
+                            <!-- Back Content -->
+                        </div>
+                    </div>
+                </div>
+
+                <div class="navigation-buttons" style="justify-content: center; gap: 20px;">
+                    <button class="secondary-btn" onclick="prevCard()">◀ 上一张</button>
+                    <!-- Counter inserted here by JS -->
+                    <button class="primary-btn" onclick="nextCard()">下一张 ▶</button>
+                </div>
+            </section>
+
+            <!-- 5. Exam Guide -->
+            <section id="guide" class="tab-content">
+                <header>
+                    <h1>考试指南 (AIF-C01)</h1>
+                </header>
+                <div id="guide-content">
+                    <!-- Guide content rendered here -->
+                </div>
+            </section>
+
+            <!-- 6. Exam Simulation -->
+            <section id="exam" class="tab-content">
+                <header>
+                    <h1>模拟考试</h1>
+                    <div id="exam-timer" style="font-size: 1.2rem; font-weight: 700; font-variant-numeric: tabular-nums;"></div>
+                </header>
+
+                <!-- Intro Screen -->
+                <div id="exam-intro" style="text-align: center; padding: 40px;">
+                    <div style="font-size: 4rem; margin-bottom: 20px;">⏱️</div>
+                    <h2 style="margin-bottom: 10px;">准备好了吗？</h2>
+                    <div style="text-align: center;">
+                        <p style="color: #64748b; margin-bottom: 30px; display: inline-block; text-align: left;">
+                            模拟考试将包含 65 道题目，限时 90 分钟。<br>
+                            模拟真实的考试环境，无法立即查看答案。<br>
+                            及格分数：700/1000。
+                        </p>
+                    </div>
+                    <button class="primary-btn" style="padding: 15px 40px; font-size: 1.1rem;" onclick="startExam()">开始考试</button>
+                </div>
+
+                <!-- Exam Interface -->
+                <div id="exam-interface" style="display: none;">
+                    <div class="progress-bar">
+                        <span>进度</span>
+                        <span id="exam-progress">0/65</span>
+                    </div>
+                    <div id="exam-questions-list">
+                        <!-- Questions List -->
+                    </div>
+                    <div style="margin-top: 30px; text-align: center;">
+                        <button class="primary-btn" style="padding: 15px 40px; width: 100%; max-width: 300px;" onclick="if(confirm('确定交卷吗？')) submitExam()">交卷</button>
+                    </div>
+                </div>
+
+                <!-- Results Screen -->
+                <div id="exam-result" style="display: none; text-align: center;">
+                    <div id="exam-status"></div>
+                    <div id="score-display" class="score-circle">0</div>
+                    <button class="primary-btn" onclick="restartExam()">再考一次</button>
+                    <!-- Review section appended here -->
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <!-- Modals -->
+    <!-- Graph Modal is injected by script.js -->
+
+    <!-- Scripts -->
+    <script src="questions.js"></script>
+    <script src="script.js"></script>
+    <script>
+        // PWA Registration & Loading
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./service-worker.js')
+                    .then(reg => console.log('SW Registered'))
+                    .catch(err => console.log('SW Error', err));
+            });
+        }
+
+        // Remove loading overlay when data is ready
+        document.addEventListener('DOMContentLoaded', () => {
+            setTimeout(() => {
+                const loader = document.getElementById('loading-overlay');
+                if(loader) {
+                    loader.style.opacity = '0';
+                    setTimeout(() => loader.remove(), 500);
+                }
+            }, 500);
+        });
+    </script>
+</body>
+</html>
